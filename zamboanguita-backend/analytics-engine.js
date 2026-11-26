@@ -170,6 +170,37 @@ function peakLowDays(days) {
     const s = [...rec].sort((a, b) => b.value - a.value || (a.date < b.date ? -1 : 1));
     return { peak: { date: s[0].date, value: s[0].value }, low: rec.length > 1 ? { date: s[s.length - 1].date, value: s[s.length - 1].value } : null };
 }
+/* The busiest calendar week (Monday to Sunday) among weeks whose seven days all
+   fall in the range and are known: recorded, or closed (a closed day is part of a
+   complete week; a day nobody recorded is not). Partial weeks are never ranked. */
+function busiestWeek(days) {
+    const byDate = new Map(days.map(d => [d.date, d]));
+    const weeks = new Map();
+    for (const d of days) {
+        const start = addDays(d.date, -((weekday(d.date) + 6) % 7));
+        if (!weeks.has(start)) weeks.set(start, { start, end: addDays(start, 6), value: 0, complete: true });
+    }
+    for (const w of weeks.values()) {
+        for (let i = 0; i < 7; i++) {
+            const d = byDate.get(addDays(w.start, i));
+            if (!d || (d.value == null && d.state !== 'closed')) { w.complete = false; continue; }
+            w.value += d.value || 0;
+        }
+    }
+    const ok = [...weeks.values()].filter(w => w.complete);
+    if (!ok.length) return { peak: null, low: null, ranked: 0 };
+    const s = [...ok].sort((a, b) => b.value - a.value || (a.start < b.start ? -1 : 1));
+    const pick = w => ({ start: w.start, end: w.end, value: w.value });
+    return { peak: pick(s[0]), low: ok.length > 1 ? pick(s[s.length - 1]) : null, ranked: ok.length };
+}
+/* Weekend (Friday to Sunday) against weekdays (Monday to Thursday): the mean per
+   recorded day of each, so a range with more weekdays does not win by count. */
+function weekendSplit(days) {
+    const g = { weekend: { sum: 0, days: 0 }, weekday: { sum: 0, days: 0 } };
+    for (const d of days) if (d.value != null) { const w = weekday(d.date), k = w === 0 || w >= 5 ? 'weekend' : 'weekday'; g[k].sum += d.value; g[k].days++; }
+    const out = k => ({ days: g[k].days, total: g[k].sum, mean: g[k].days ? g[k].sum / g[k].days : null });
+    return { weekend: out('weekend'), weekday: out('weekday') };
+}
 const median = list => {
     const a = list.filter(v => v != null && Number.isFinite(v)).sort((x, y) => x - y);
     if (!a.length) return null;
@@ -184,5 +215,5 @@ function stayBuckets(nights) {
 module.exports = {
     MONTHS, pad, monthKey, parseKey, daysIn, firstDay, lastDay, addDays, weekday, toDate, manilaToday, ratio, addN,
     monthRange, periodOf, accMonth, accRates, accPeriod, attMonthFigures, addAtt, attPeriod, sumCoverage, toPeriods, peakLow, compare, total,
-    weekdayMeans, rolling7, peakLowDays, median, stayBuckets, emptySections
+    weekdayMeans, rolling7, peakLowDays, median, stayBuckets, emptySections, busiestWeek, weekendSplit
 };

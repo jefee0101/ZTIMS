@@ -1115,6 +1115,9 @@ aside > nav::-webkit-scrollbar { display: none; }
 .att-group-filters,.att-group-fields { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem; }
 .att-group-row { display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 0;border-bottom:1px solid rgb(var(--ztims-outline) / .5); }
 .att-group-row > div { min-width:0;overflow-wrap:anywhere; }
+/* A voided group stays in the one list, struck through (26 November 2026: no Active / Voided filter). */
+.att-group-row--void strong, .att-group-row--void b { text-decoration: line-through; text-decoration-color: rgb(var(--ztims-error) / .6); }
+.att-group-row--void { opacity: .75; }
 .att-group-row > div:last-child { flex-shrink:0; }
 .att-group-scroll { overflow-x:auto; }
 .att-group-scroll table { min-width:560px; }
@@ -1124,3 +1127,11 @@ aside > nav::-webkit-scrollbar { display: none; }
 .att-group-window { background:rgb(var(--ztims-on-surface) / .45) !important;backdrop-filter:none !important; }
 .att-group-window .ztims-modal { background:rgb(var(--ztims-surface)) !important;border:1px solid rgb(var(--ztims-outline));border-radius:0 !important;box-shadow:none !important;backdrop-filter:none !important; }
 .att-group-window .field { background:rgb(var(--ztims-surface-high)) !important;color:rgb(var(--ztims-on-surface)) !important; }
+
+/* Analytics: "What the figures say" (sentences written from the data, 26 November 2026). */
+.ax-insights ul { list-style: disc; padding-left: 1.25rem; display: grid; gap: .55rem; margin: 0; }
+.ax-insights li { line-height: 1.55; color: rgb(var(--ztims-on-surface)); }
+.ax-insights li::marker { color: rgb(var(--ztims-primary-text)); }
+.ax-insights h3 { display: flex; align-items: center; gap: .4rem; }
+.ax-insights h3 .material-symbols-outlined { font-size: 1.15rem; color: rgb(var(--ztims-primary-text)); }
+.ax-insights__place { font-weight: 600; }

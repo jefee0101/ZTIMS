@@ -10,7 +10,8 @@
  *                  official = finalized, operational = also submitted and
  *                  draft, exactly as DTA2M and VAR 3M choose them.
  *   reservations   bookings (ZTIMS room requests). Never arrivals.
- *   stays          the manager's own stay register (live, operational).
+ *   stays          one place to stay's stay register (live, operational): its
+ *                  manager, or the officer for any private place to stay.
  * Arithmetic lives in analytics-engine.js; screens and the Excel file call the
  * same functions here, so a card, a chart and a cell cannot disagree.
  *
@@ -222,13 +223,14 @@ async function accommodationSeries(req, p) {
     const keys = A.monthRange(p.from, p.to);
     const cur = await accommodationMonths(places, keys, p.mode);
     const periods = A.toPeriods(cur.rows, p.granularity, A.accPeriod);
-    let comparison = null;
+    let comparison = null, previous = null;
     if (p.compare) {
         const pk = A.monthRange(A.monthKey(+p.from.slice(0, 4) - 1, +p.from.slice(5, 7)), A.monthKey(+p.to.slice(0, 4) - 1, +p.to.slice(5, 7)));
-        const prev = A.toPeriods((await accommodationMonths(places, pk, p.mode)).rows, p.granularity, A.accPeriod);
+        previous = await accommodationMonths(places, pk, p.mode);
+        const prev = A.toPeriods(previous.rows, p.granularity, A.accPeriod);
         comparison = ['arrivals', 'guestNights'].map(measure => ({ measure, periods: A.compare(periods, prev, x => x.figures[measure]) }));
     }
-    return { places, keys, months: cur, periods, comparison };
+    return { places, keys, months: cur, periods, comparison, previous };
 }
 async function attractionSeries(req, p) {
     const keys = A.monthRange(p.from, p.to);
@@ -243,6 +245,20 @@ async function attractionSeries(req, p) {
         comparison = [{ measure: 'visits', periods: A.compare(periods, prev, x => x.figures.visits) }];
     }
     return { places, keys, months: cur, periods, comparison };
+}
+
+/* ---- Tourist Influx Report figures by country of residence ------------------- */
+/* Arrivals per residence row (the DAE-1B / FORM A rows), from the very versions the
+   month rows used, so they add up to the arrivals shown. Rows with no arrivals are
+   left out; a missing report adds nothing (it is not a 0 for every country). */
+function countryTotals(months) {
+    const by = new Map();
+    for (const list of months.perPlace.values()) for (const x of list) if (x) for (const c of x.counts) {
+        const n = (c.male || 0) + (c.female || 0); if (!n) continue;
+        const e = by.get(c.code) || { code: c.code, name: c.name, section: c.section, arrivals: 0 };
+        e.arrivals += n; by.set(c.code, e);
+    }
+    return [...by.values()].sort((a, b) => b.arrivals - a.arrivals || a.name.localeCompare(b.name));
 }
 
 /* ---- place breakdowns: by place, barangay, category, location ---------------- */
@@ -306,7 +322,10 @@ module.exports = function analyticsRouter({ requireReporter: reporterChain, shar
             places: s.places.length, periods: s.periods.map(x => ({ key: x.key, label: x.label, figures: x.figures, rates: x.rates, coverage: x.coverage, complete: x.complete, future: x.future })),
             total: A.accPeriod(s.months.rows.filter(r => !r.future)),
             peakLow: { arrivals: A.peakLow(s.periods, x => x.figures && x.figures.arrivals), guestNights: A.peakLow(s.periods, x => x.figures && x.figures.guestNights) },
-            comparison: s.comparison
+            comparison: s.comparison,
+            // Arrivals by country of residence (the Tourist Influx Report rows), and the same
+            // rows a year earlier when compared. Counts only: no share is worked out here.
+            byCountry: { current: countryTotals(s.months).slice(0, 15), previous: s.previous ? countryTotals(s.previous) : null }
         }));
     }));
     router.get('/analytics/accommodation/places', requireReporter, handle(async (req, res) => {
@@ -317,11 +336,12 @@ module.exports = function analyticsRouter({ requireReporter: reporterChain, shar
         const per = new Map([...m.perPlace].map(([id, list]) => [id, list.map(x => (x ? { figures: { arrivals: x.v.arrivals, guestNights: x.v.guest_nights } } : null))]));
         res.json(meta(p, { domain: 'accommodation', measure: 'arrivals', ...breakdown(places, per, keys, null, 'arrivals', isManager(req) ? MIN_GROUP : 0) }));
     }));
-    /* The manager's own stay register: arrivals by day and weekday, length of stay. Live, so labeled operational. */
+    /* One place to stay's stay register: arrivals by day, weekday and week, weekend against weekdays, length of stay. Live, so labeled operational. */
     router.get('/analytics/accommodation/stays', requireReporter, handle(async (req, res) => {
-        if (!isManager(req)) refuse(403, 'NOT_ALLOWED', 'Stay-level patterns are for the enterprise\'s own manager.');
+        // The officer reads any private place to stay; a manager only their own (accommodationPlaces checks).
+        if (!isManager(req) && !isOfficer(req)) refuse(403, 'NOT_ALLOWED', 'Stay-level patterns are for the Tourism Office and the enterprise\'s own manager.');
         const p = params(req, ['from', 'to', 'spotId'], { days: true });
-        if (!p.spotId) refuse(400, 'BAD_PARAM', 'Give your enterprise (spotId).');
+        if (!p.spotId) refuse(400, 'BAD_PARAM', 'Give the place to stay (spotId).');
         const [place] = await accommodationPlaces(req, p);
         const start = place.reporting_from ? A.toDate(place.reporting_from) : null;
         const arr = (await query(`select g.starts_on, sum(g.male + g.female)::int as guests from accommodation_stay_guests g join accommodation_stays s on s.id = g.stay_id
@@ -330,7 +350,8 @@ module.exports = function analyticsRouter({ requireReporter: reporterChain, shar
         const by = new Map(arr.map(r => [A.toDate(r.starts_on), r.guests])), days = [];
         for (let d = p.from; d <= p.to; d = A.addDays(d, 1)) days.push({ date: d, value: !start || d < start || d > A.manilaToday() ? null : (by.get(d) || 0) });
         res.json(meta(p, { domain: 'accommodation', source: 'stay register (live; it can change until the month is submitted)', place: shapePlace(place), reportingFrom: start,
-            arrivals: { total: days.reduce((a, d) => a + (d.value || 0), 0), days, rolling7: A.rolling7(days), ...A.weekdayMeans(days), peakLow: A.peakLowDays(days) },
+            arrivals: { total: days.reduce((a, d) => a + (d.value || 0), 0), days, rolling7: A.rolling7(days), ...A.weekdayMeans(days), peakLow: A.peakLowDays(days),
+                        busiestWeek: A.busiestWeek(days), weekend: A.weekendSplit(days) },
             lengthOfStay: { stays: nights.length, buckets: A.stayBuckets(nights), median: A.median(nights) } }));
     }));
 
@@ -371,7 +392,7 @@ module.exports = function analyticsRouter({ requireReporter: reporterChain, shar
         }
         const tally = s => days.filter(d => d.state === s).length;
         res.json(meta(p, { domain: 'attractions', source: 'Daily Visitor Record (operational: counts as recorded, before or after submission)', place: shapePlace(place),
-            days, rolling7: A.rolling7(days), ...A.weekdayMeans(days), peakLow: A.peakLowDays(days),
+            days, rolling7: A.rolling7(days), ...A.weekdayMeans(days), peakLow: A.peakLowDays(days), busiestWeek: A.busiestWeek(days), weekend: A.weekendSplit(days),
             summary: { visits: days.reduce((a, d) => a + (d.value || 0), 0), recordedDays: days.filter(d => d.value != null).length, confirmedZero: tally('zero'),
                        missing: tally('missing') + tally('scheduled'), closed: tally('closed'), notYet: tally('future') + tally('today'), beforeReporting: tally('before') } }));
     }));
@@ -399,6 +420,8 @@ module.exports = function analyticsRouter({ requireReporter: reporterChain, shar
                      roomNightsReserved: reqs.filter(r => kept.includes(r.status)).reduce((a, r) => a + r.rooms * r.nights, 0) },
             leadTimeDays: { median: A.median(reqs.filter(r => kept.includes(r.status)).map(r => r.lead_days)), requests: reqs.filter(r => kept.includes(r.status)).length },
             answerTimeHours: { median: A.median(reqs.filter(r => r.answer_hours != null).map(r => Number(r.answer_hours))), requests: reqs.filter(r => r.answer_hours != null).length },
+            // The weekday guests asked to arrive on, for requests the place accepted.
+            checkInWeekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((weekday, i) => ({ weekday, requests: reqs.filter(r => kept.includes(r.status) && A.weekday(A.toDate(r.check_in)) === i).length })),
             byCountry: Object.entries(reqs.reduce((o, r) => ({ ...o, [r.country_code || 'unknown']: (o[r.country_code || 'unknown'] || 0) + 1 }), {})).map(([code, requests]) => ({ code, requests })).sort((a, b) => b.requests - a.requests),
             note: 'Room-nights reserved count confirmed, checked-in, completed and no-show requests (units × nights). Prices are left out (no revenue in statistics).' }));
     }));

@@ -869,7 +869,9 @@ old attraction report and Guest Register routes answer 409 `USE_DAILY_RECORD`.
 - **Pages (stage 5).** Support Staff (`src/staff/`, menu My attraction, Daily
   Visitor Record, Tourist Influx Report, Account): **Daily Visitor Record**
   (`staff_register.html`, `att-staff.js` / `att-groups.js`): saved group list,
-  Record a group, date/status filters and pagination; calculated visit total,
+  Record a group, a date filter and pagination (one list: voided groups stay in it,
+  struck through, `.att-group-row--void`; the Active / Voided / All "Show" filter was
+  removed on 26 November 2026, the user's request); calculated visit total,
   recorded dates and dates to complete; expandable daily totals and zero-date
   confirmation. The group form calculates size from male/female counts. Choosing
   one residence assigns the whole group explicitly; Mixed residences requires
@@ -977,8 +979,10 @@ is what was built). `analytics-engine.js` (arithmetic, no database) and
   are count differences between complete periods only (no percentages, G4);
   unknown residence or sex stays `null`; accommodation, attractions and
   reservations never added together; no unique tourists; no money.
-- **Who:** scope from the signed-in account. Officer all; manager own enterprises
-  (accommodation, reservations, stays); Support Staff own attraction; visitors nothing. `no-store`, 300 reads
+- **Who:** scope from the signed-in account. Officer all (since 26 November 2026
+  also any private place to stay's stay-level patterns, `accommodation/stays`);
+  manager own enterprises (accommodation, reservations, stays); Support Staff own
+  attraction; visitors nothing. `no-store`, 300 reads
   per 15 minutes per account, unknown or repeated parameters refused.
 - **Pages (stage 3, `docs/analytics/06-interface.md`):** the officer's
   `admin/admin_insights.html` ("Analytics" after Tourist Influx Report in the officer menu)
@@ -995,8 +999,30 @@ is what was built). `analytics-engine.js` (arithmetic, no database) and
   Wording (18 November 2026, the user's request): tiles and cards carry only a
   short note in plain words, or none; no explanatory notice boxes (the Room
   requests tab's "A room request is not an arrival…" box was removed).
+- **Interpretation and resort patterns (26 November 2026, the user's request):**
+  every tab opens with **What the figures say** (`.ax-insights`): plain sentences
+  the page writes from the same numbers the charts show (`insights()` and the
+  `*Sentence` helpers in `analytics-view.js`), never typed by a person; a sentence
+  is left out when its numbers are missing, and partial totals say so. They cover
+  the period total, peak and low, the year-earlier difference over periods complete
+  in both years, occupancy and average length of stay (DAE rates), the top
+  countries of residence, guests living abroad, the busiest weekday, weekend
+  (Friday to Sunday) against weekdays (Monday to Thursday) as a mean per recorded
+  day, the busiest and quietest full week (Monday to Sunday, every day recorded or
+  closed; `busiestWeek`, `weekendSplit` in `analytics-engine.js`), the busiest day,
+  the usual length of stay, and for room requests what happened to them, the
+  busiest request month, the check-in weekday asked for (`checkInWeekdays`), lead
+  time, answer time and where guests live. **Compare with a year earlier** is on
+  by default. The accommodation tab also shows the **Tourist Influx Report:
+  arrivals by month** table (arrivals, a year earlier, the difference when
+  comparable) and **Arrivals by country of residence** (`byCountry` on
+  `/analytics/accommodation`: the DAE-1B / FORM A residence rows from the same
+  versions, with a year earlier). The officer, choosing a place to stay under
+  Place, gets that place's day-by-day, weekday, weekend and busiest-week cards
+  (from its stay register, live); choosing an attraction, the same from its Daily
+  Visitor Record. Counts and the DAE rates only: no other percentage, no money.
 - **Tests (local; read-only apart from one temporary visitor):**
-  `docs/analytics/tests/api-checks.js` (129) and `page-flow.js` (62, browser,
+  `docs/analytics/tests/api-checks.js` (132) and `page-flow.js` (62, browser,
   built site on :3000), run after the attraction and accommodation suites have
   left their data; restart the local API between suites (the blanket per-address
   limit).
@@ -1431,7 +1457,8 @@ a disposable `*_rooms_test` database; never run it on the live database.
     hours left", red under 3 hours) with **Confirm** (one tap), **Decline**
     (ready-made reasons as one-tap choices, or Another reason typed) and
     **Adjust price** (new total and a reason, before confirming); then the
-    rest filtered as pills (Upcoming, Staying now, Past, Declined and
+    rest filtered as pills (Upcoming, Checked in — was "Staying now", renamed
+    26 November 2026 because it lists exactly the checked-in bookings — Past, Declined and
     cancelled, All) with Arrives today / Leaves today / Not checked in tags
     and, by status, **Record payment** (amount, GCash / Maya / cash / bank /
     card / other, day received, reference), **Check in** and **No-show** (from
@@ -2136,7 +2163,8 @@ Decisions already made on purpose — don't reintroduce what they rule out:
   authoritative versions and daily counts; accommodation arrivals, attraction
   visits and reservations always separate; missing never 0; official means
   finalized; no percentages beyond the DAE rates, no money, no unique tourists;
-  role scope from the account. See "Analytics".
+  role scope from the account. Interpretations are written by the page from the
+  figures, never typed (26 November 2026). See "Analytics".
 - Tourist Influx Report (16 November 2026, the user's decision): every report
   page, menu item and Excel file is called the Tourist Influx Report (DOT form
   code beside it); the municipal report is FORM A; Form A4, its Excel, the

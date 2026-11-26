@@ -119,13 +119,18 @@ const SPOT = { falls: '4b0dcc1722fc4e0bacc7b752', pool: '39fbfa3a5f6041dfabca394
     ok(op2.byPlace.find(p => p.place.name === 'Sea Horizon Beach Resort').value === null, 'a place that never reported has value null, not 0');
     ok(op2.byBarangay.reduce((a, b) => a + (b.value || 0), 0) === op2.byPlace.reduce((a, b) => a + (b.value || 0), 0), 'barangay groups add up to the places (no double counting)');
 
-    console.log('\nStays (manager only; the benchmark was removed 12 November 2026)');
+    console.log('\nStays (the manager, and the officer since 26 November 2026)');
     ok((await call('/analytics/accommodation/benchmark?spotId=' + SPOT.lavanya + '&from=2026-08&to=2026-11', maria)).status === 404, 'the benchmark route is gone');
     const st = await call('/analytics/accommodation/stays?spotId=' + SPOT.lavanya + '&from=2026-08-01&to=2026-10-31', maria);
     ok(st.status === 200, 'stays pattern for own enterprise');
     const rawArr = +rows(`select coalesce(sum(g.male + g.female), 0) from accommodation_stay_guests g join accommodation_stays s on s.id = g.stay_id where s.spot_id = '${SPOT.lavanya}' and s.status = 'active' and g.starts_on between '2026-08-01' and '2026-10-31'`)[0][0];
     ok(st.data.arrivals.total === rawArr, `stay-level arrivals equal the register's guest rows (${rawArr})`, st.data.arrivals.total);
-    ok((await call('/analytics/accommodation/stays?spotId=' + SPOT.lavanya + '&from=2026-08-01&to=2026-10-31', officer)).status === 403, 'officer does not read stay-level detail');
+    // Since 26 November 2026 the officer reads any private place to stay's busiest days and weeks.
+    const sto = await call('/analytics/accommodation/stays?spotId=' + SPOT.lavanya + '&from=2026-08-01&to=2026-10-31', officer);
+    ok(sto.status === 200, 'officer reads a place to stay\'s day-by-day pattern');
+    ok(sto.status === 200 && sto.data.arrivals.total === st.data.arrivals.total, 'officer and manager see the same stay pattern');
+    ok(st.status === 200 && st.data.arrivals.busiestWeek && "ranked" in st.data.arrivals.busiestWeek && st.data.arrivals.weekend && "weekend" in st.data.arrivals.weekend, 'busiest week and weekend/weekday split present');
+    if (st.status === 200) { const w = st.data.arrivals.weekend; ok(w.weekend.total + w.weekday.total === st.data.arrivals.days.reduce((a, d) => a + (d.value || 0), 0), 'weekend + weekday totals add up to the arrivals'); }
     ok((await call('/analytics/accommodation/stays?spotId=' + SPOT.juan + '&from=2026-08-01&to=2026-10-31', maria)).status === 403, 'stay-level for another manager\'s place: 403');
     ok(st.data.arrivals.days.every(d => d.value === null || Number.isInteger(d.value)) && st.data.arrivals.days.filter(d => d.value === null).length >= 0, 'days before reporting start are null');
 

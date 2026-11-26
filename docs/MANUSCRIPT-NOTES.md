@@ -1332,3 +1332,29 @@ receipt entry and outstanding booking balances. Actual recorded onsite receipts
 and simulated online transactions are separate; this does not implement real
 Xendit settlement or enterprise payouts. No officer money access, research data
 change, schema change or new evaluation claim. This is a later refinement.
+
+## Analytics interpretation and resort visit patterns (26 November 2026)
+
+**The change.** Every Analytics tab (officer and Enterprise Manager) now opens
+with **What the figures say**: short sentences the system writes from the same
+figures the charts show (period total, busiest and quietest month, the difference
+from a year earlier when both years are complete, occupancy and average length of
+stay, top countries of residence, busiest weekday, weekend against weekdays,
+busiest week, busiest day, usual length of stay, and for room requests what
+happened to them, lead time and the check-in weekday asked for). "Compare with a
+year earlier" is on by default. The accommodation tab adds the Tourist Influx
+Report arrivals by month beside the year before, and arrivals by country of
+residence. The Tourism Officer can now see any resort's busiest days and weeks
+(choose it under Place). Two small wording changes: the manager's Bookings
+filter "Staying now" is now "Checked in", and the Support Staff's Daily Visitor
+Record no longer has the Active / Voided groups filter (voided groups stay in the
+one list, struck through).
+
+**What the manuscript must say:** in the description of the Analytics pages
+(Chapter IV user interface and the Analytics figure captions), mention the
+automatic interpretation, the busiest day and week, weekend against weekdays and
+the previous-year comparison; refresh the Analytics, Bookings and Daily Visitor
+Record screenshots. The interpretations describe recorded counts only: no money,
+no unique tourists, no percentages except the DAE rates. No survey or evaluation
+data changes, and no schema update is needed. This is a later refinement than the
+evaluated version.

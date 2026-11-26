@@ -735,7 +735,7 @@ body { overflow-x: hidden; }
         /* ---- the inbox ------------------------------------------------ */
         const FILTERS = [
             ['upcoming', 'Upcoming', b => b.status === 'confirmed'],
-            ['staying', 'Staying now', b => b.status === 'checked_in'],
+            ['staying', 'Checked in', b => b.status === 'checked_in'],
             ['past', 'Past', b => ['completed', 'no_show'].includes(b.status)],
             ['closed', 'Declined and cancelled', b => ['declined', 'expired', 'cancelled'].includes(b.status) || (b.status === 'requested' && !isWaiting(b))],
             ['all', 'All', () => true]
