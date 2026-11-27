@@ -27,18 +27,6 @@
 
     const YEAR = new Date().getFullYear();
 
-    function syncStaffSignIn() {
-        let signedIn = false;
-        try { signedIn = !!localStorage.getItem('ztimsVisitorToken'); } catch { /* private browsing */ }
-        document.querySelectorAll('.site-footer__staff').forEach(function (link) {
-            link.hidden = signedIn;
-        });
-    }
-    document.addEventListener('ztims-visitor-session-change', syncStaffSignIn);
-    window.addEventListener('storage', function (event) {
-        if (event.key === 'ztimsVisitorToken' || event.key === null) syncStaffSignIn();
-    });
-
     function link(href, label) {
         return '<li><a href="' + href + '">' + label + '</a></li>';
     }
@@ -160,10 +148,8 @@
                     '<div aria-labelledby="footerContactHeading">' +
                         '<h2 id="footerContactHeading" class="site-footer__h">Contact us</h2>' +
                         '<a href="' + src + 'contact.html" class="site-footer__feedback">Send feedback</a>' +
-                        /* Quiet on purpose: findable by the officers and enterprise
-                           managers who need it, without putting a staff-only door in
-                           front of every tourist. */
-                        '<a href="' + src + 'staff_login.html" class="site-footer__staff">Staff and Enterprise Manager sign in →</a>' +
+                        /* No staff sign-in link here (26 November 2026, the panel's
+                           request): staff reach staff_login.html by its web address. */
                     '</div>' +
                 '</div>' +
 
@@ -179,7 +165,6 @@
         document.querySelectorAll('[data-site-footer]').forEach(function (footer) {
             footer.innerHTML = render(footer.getAttribute('data-root') || './');
         });
-        syncStaffSignIn();
         fillEmergencyBoxes();
         fillOfficeFields();
     }

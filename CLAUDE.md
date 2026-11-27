@@ -208,8 +208,9 @@ purpose — see the header comment in `spot-form.js`:
   rounded card (`.site-footer*` in `theme.css`) — the ZTIMS seal and
   "ZAMBOANGUITA TOURISM", a sentence, Explore (Destinations, Places to stay,
   Heritage sites, History), Information (My account, FAQ, Terms &
-  Conditions, Privacy Policy, Tourism Map), Contact us (Send feedback as a dark pill, then the
-  quiet "Staff and Enterprise Manager sign in →"), and a line with the year and
+  Conditions, Privacy Policy, Tourism Map), Contact us (Send feedback as a dark pill;
+  **no staff sign-in link anywhere on the visitor pages** since 26 November 2026, the
+  panel's request — staff open `staff_login.html` by its web address), and a line with the year and
   the place. It no longer shows the office's details or a tile strip. It still
   fetches `GET /api/office` and fills every page's `[data-office-field]` spots
   (a `[data-office-group]` hides while all its `[data-office-row]`s are empty)
@@ -1563,12 +1564,11 @@ checkout, and **signing in is required** to book a room.
   account label stay Google-controlled. After
   signing in the visitor returns to `?next=` (an address on this site only;
   kept in `sessionStorage.ztimsNext` across the emailed link).
-  **Signed-in visitor footer (17 November 2026):** the shared footer hides
-  Staff and Enterprise Manager sign in while a visitor token is present.
-  It restores the link after visitor sign-out or a refused session, and stays
-  synchronized after office-detail redraws and cross-tab storage changes.
-  A connection failure keeps the stored visitor session's link hidden.
-  This is presentation only; staff routes and authorization are unchanged.
+  **Staff sign-in link (26 November 2026):** the footer's "Staff and Enterprise
+  Manager sign in →" (which had replaced the header button, October 2026) is removed:
+  no visitor page links to the staff sign-in. Pages that send a signed-out staff
+  member back to it (session end, idle sign-out, `?next=`, the reset-password page)
+  are unchanged. Presentation only; staff routes and authorization are unchanged.
   `src/shared/visitor-session.js` (every visitor page) keeps the token in
   `localStorage.ztimsVisitorToken` (never the staff `authToken`) and draws the
   header's **Sign in** pill, or the initials and first name with a menu (My
@@ -2186,6 +2186,10 @@ Decisions already made on purpose — don't reintroduce what they rule out:
   a suspended manager's open session at once (it runs to
   its 2-hour expiry; officers are cut off at once), and an officer activity
   log; two-step sign-in is not built yet. Pages never load anything from a host the CSP doesn't list.
+- No staff sign-in link on the visitor pages (26 November 2026, the panel's
+  request, the second time: first the header button moved to the footer, then the
+  footer link removed). Staff and managers reach `staff_login.html` by its web
+  address only. Don't add the link back.
 - The Home page, the visitor pages' header and their footer follow the user's
   UX Pilot design (October 2026): rounded corners, soft shadows, an italic
   serif accent (Fraunces, Home only) and teal (`--hm-teal`) as a third accent

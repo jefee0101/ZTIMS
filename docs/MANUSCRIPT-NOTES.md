@@ -1358,3 +1358,13 @@ Record screenshots. The interpretations describe recorded counts only: no money,
 no unique tourists, no percentages except the DAE rates. No survey or evaluation
 data changes, and no schema update is needed. This is a later refinement than the
 evaluated version.
+
+## Staff sign-in link removed from the visitor pages (26 November 2026)
+
+The panel (Lee Vivas) asked again that the staff button not appear on the visitor
+site. The earlier move from the header to the footer is undone: no visitor page
+links to the staff sign-in, and Tourism Officers, Enterprise Managers and Support
+Staff open it by its web address. Update the visitor-page screenshots that show
+the footer (Home and any page with the footer) and, in the system user interface
+description, say that staff reach their sign-in by its own link. No data, schema or
+evaluation change.
